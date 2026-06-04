@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # PHP + Apache
+  web:
+    image: php:8.2-apache
+    container_name: bikepos_web
+    ports:
+      - "0.0.0.0:8080:80"
+    volumes:
+      - ./bike_pos:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    command: >
+      bash -c "docker-php-ext-install mysqli pdo pdo_mysql &&
+      a2enmod rewrite &&
+      apache2-foreground"
+
+  # MySQL
+  db:
+    image: mysql:8.0
+    container_name: bikepos_db
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: AmButt2025@#
+      MYSQL_DATABASE: bike_pos
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./bike_pos_backup.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./my.cnf:/etc/mysql/conf.d/my.cnf
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: bikepos_pma
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: root
+      PMA_PASSWORD: AmButt2025@#
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
